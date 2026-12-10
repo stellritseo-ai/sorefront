@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { sendEmailNotification, type ContactSubmission } from "./server/mailer";
+import { enforceRequestSecurity } from "./server/security";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -48,6 +49,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const blockedResponse = enforceRequestSecurity(request);
+      if (blockedResponse) {
+        return blockedResponse;
+      }
+
       const url = new URL(request.url);
       if (url.pathname === "/api/contact" && request.method === "POST") {
         try {
